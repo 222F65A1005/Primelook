@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Services | Prime Look Studio</title>
+  <link rel="stylesheet" href="/site-pages.css" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="Prime Look Studio logo" /><span class="brand-text">Prime Look Studio</span></a>
+    <nav class="nav">
+      <a href="/">Home</a>
+      <a href="/about.html">About</a>
+      <a href="/services.html" class="active">Services</a>
+      <a href="/branches.html">Branches</a>
+      <a href="/gallery.html">Gallery</a>
+      <a href="/faq.html">FAQ</a>
+      <a href="/contact.html">Contact</a>
+      <a href="/user/login">User Login</a>
+      <a href="/booking.html" class="cta">Book Now</a>
+    </nav>
+  </header>
+  <main class="page">
+    <section class="hero-band split">
+      <div>
+        <h1>Our Services</h1>
+        <p class="lead">Explore hair replacement, treatment, styling and color services tailored for your profile. Every service starts with assessment and ends with practical maintenance guidance.</p>
+      </div>
+      <img src="https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1200&q=80" alt="Hair styling services" />
+    </section>
+    <div class="tools">
+      <input id="q" placeholder="Search service..." />
+      <select id="cat"><option value="">All Categories</option></select>
+      <select id="sort">
+        <option value="order">Default Order</option>
+        <option value="price_asc">Price: Low to High</option>
+        <option value="price_desc">Price: High to Low</option>
+      </select>
+    </div>
+    <div id="servicesGrid" class="grid"></div>
+    <section>
+      <h2 class="section-title">How We Deliver Results</h2>
+      <div class="meta-list">
+        <div class="meta-item"><strong>1. Consultation</strong><br/>Understand hair type, concerns and goals</div>
+        <div class="meta-item"><strong>2. Custom Plan</strong><br/>Service and product plan aligned to your budget</div>
+        <div class="meta-item"><strong>3. Professional Execution</strong><br/>Skilled application with premium materials</div>
+        <div class="meta-item"><strong>4. Aftercare</strong><br/>Maintenance and follow-up recommendations</div>
+      </div>
+    </section>
+  </main>
+  <script>
+    let all = [];
+    function render() {
+      const grid = document.getElementById('servicesGrid');
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const cat = document.getElementById('cat').value;
+      const sort = document.getElementById('sort').value;
+      let list = all.filter(s => {
+        const okQ = !q || `${s.name} ${s.description || ''}`.toLowerCase().includes(q);
+        const okC = !cat || (s.category || '') === cat;
+        return okQ && okC;
+      });
+      if (sort === 'price_asc') list.sort((a,b)=>(Number(a.price||0)-Number(b.price||0)));
+      if (sort === 'price_desc') list.sort((a,b)=>(Number(b.price||0)-Number(a.price||0)));
+      if (sort === 'order') list.sort((a,b)=>(Number(a.order_seq||999)-Number(b.order_seq||999)));
+      if (!list.length) {
+        grid.innerHTML = '<p>No services available.</p>';
+        return;
+      }
+      grid.innerHTML = list.map(s => `
+        <article class="card">
+          <h3>${s.emoji || '✂'} ${s.name}</h3>
+          <span class="pill">${s.category || 'General'}</span>
+          <p>${s.description || ''}</p>
+          <p><strong>From ₹${Number(s.price || 0).toLocaleString('en-IN')}</strong> · ${s.duration || '-'}</p>
+        </article>
+      `).join('');
+    }
+
+    (async () => {
+      const data = await fetch('/api/services').then(r => r.json()).catch(() => ({ success: false }));
+      if (!data.success || !data.services?.length) {
+        document.getElementById('servicesGrid').innerHTML = '<p>No services available.</p>';
+        return;
+      }
+      all = data.services;
+      [...new Set(all.map(s => s.category).filter(Boolean))].forEach(c => {
+        const o = document.createElement('option');
+        o.value = c; o.textContent = c;
+        document.getElementById('cat').appendChild(o);
+      });
+      ['q','cat','sort'].forEach(id => document.getElementById(id).addEventListener('input', render));
+      document.getElementById('cat').addEventListener('change', render);
+      document.getElementById('sort').addEventListener('change', render);
+      render();
+    })();
+  </script>
+  <footer class="foot">
+    <div class="foot-wrap">
+      <div class="foot-brand"><img class="foot-logo" src="/logo.svg" alt="Prime Look Studio logo" /><span>© 2026 Prime Look Studio</span></div>
+      <div class="foot-links">
+        <a href="/about.html">About</a><a href="/services.html">Services</a><a href="/branches.html">Branches</a><a href="/contact.html">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <a class="whatsapp-float" href="https://wa.me/919876543210" target="_blank" rel="noopener">WhatsApp</a>
+</body>
+</html>

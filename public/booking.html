@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Booking | Prime Look Studio</title>
+  <link rel="stylesheet" href="/site-pages.css" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="Prime Look Studio logo" /><span class="brand-text">Prime Look Studio</span></a>
+    <nav class="nav">
+      <a href="/">Home</a>
+      <a href="/about.html">About</a>
+      <a href="/services.html">Services</a>
+      <a href="/branches.html">Branches</a>
+      <a href="/gallery.html">Gallery</a>
+      <a href="/faq.html">FAQ</a>
+      <a href="/contact.html">Contact</a>
+      <a href="/user/login">User Login</a>
+      <a href="/booking.html" class="cta active">Book Now</a>
+    </nav>
+  </header>
+  <main class="page">
+    <section class="hero-band split">
+      <div>
+        <h1>Book Appointment</h1>
+        <p class="lead">Fill all required details to reserve your slot. Our team confirms your appointment and guides you with pre-service instructions.</p>
+      </div>
+      <img src="https://images.unsplash.com/photo-1519415943484-9fa1873496d4?auto=format&fit=crop&w=1200&q=80" alt="Appointment booking" />
+    </section>
+    <form id="bookingForm" class="form">
+      <input name="name" placeholder="Full Name" required />
+      <input name="phone" placeholder="Phone" required />
+      <input name="email" type="email" placeholder="Email" required />
+      <select name="service" id="service" required><option value="">Select Service</option></select>
+      <select name="branch" id="branch" required><option value="">Select Branch</option></select>
+      <input name="date" id="date" type="date" required />
+      <input name="time" id="time" placeholder="Select a slot below" required readonly />
+      <div id="slots" class="slot-grid"></div>
+      <textarea name="message" placeholder="Message (optional)"></textarea>
+      <button type="submit">Confirm Appointment</button>
+      <p id="status"></p>
+    </form>
+    <section>
+      <h2 class="section-title">Before You Visit</h2>
+      <div class="meta-list">
+        <div class="meta-item">Carry prior treatment details if any</div>
+        <div class="meta-item">Arrive 10 minutes early</div>
+        <div class="meta-item">Use the same phone and email for updates</div>
+        <div class="meta-item">Keep booking ID for user dashboard login</div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const allSlots = ['10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','7:00 PM'];
+
+    async function load() {
+      const [s, b] = await Promise.all([
+        fetch('/api/services').then(r => r.json()).catch(() => ({ success: false })),
+        fetch('/api/branches').then(r => r.json()).catch(() => ({ success: false }))
+      ]);
+      if (s.success) s.services.forEach(x => {
+        const o = document.createElement('option'); o.value = x.name; o.textContent = x.name; service.appendChild(o);
+      });
+      if (b.success) b.branches.forEach(x => {
+        const o = document.createElement('option'); o.value = x.name; o.textContent = `${x.name} - ${x.city}`; branch.appendChild(o);
+      });
+    }
+    load();
+
+    async function loadSlots() {
+      const dateVal = date.value;
+      const branchVal = branch.value;
+      if (!dateVal || !branchVal) return;
+      slots.innerHTML = '<div class="card">Loading slots...</div>';
+      const data = await fetch(`/api/bookings/availability?date=${dateVal}&branch=${encodeURIComponent(branchVal)}`).then(r => r.json()).catch(() => ({ success: false }));
+      if (!data.success) {
+        slots.innerHTML = '<div class="card">Could not load slots.</div>';
+        return;
+      }
+      const booked = new Set(data.booked || []);
+      slots.innerHTML = allSlots.map(s => `<button type="button" class="slot ${booked.has(s) ? 'disabled' : ''}" data-slot="${s}" ${booked.has(s) ? 'disabled' : ''}>${s}</button>`).join('');
+      document.querySelectorAll('.slot:not(.disabled)').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.slot').forEach(x => x.classList.remove('active'));
+          btn.classList.add('active');
+          time.value = btn.dataset.slot;
+        });
+      });
+    }
+
+    date.addEventListener('change', loadSlots);
+    branch.addEventListener('change', loadSlots);
+
+    bookingForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      status.textContent = 'Submitting...';
+      const payload = Object.fromEntries(new FormData(bookingForm).entries());
+      if (!payload.time) { status.textContent = 'Please select a time slot.'; return; }
+      const res = await fetch('/api/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const data = await res.json().catch(() => ({ success: false, message: 'Request failed' }));
+      const bookingId = data?.booking?.id ?? data?.bookingId ?? data?.id ?? null;
+      status.innerHTML = data.success
+        ? `<strong>Booked successfully.</strong> Appointment ID: <strong>${bookingId ?? 'Not generated'}</strong>`
+        : (data.message || 'Failed');
+      if (data.success) { bookingForm.reset(); slots.innerHTML = ''; }
+    });
+  </script>
+  <footer class="foot">
+    <div class="foot-wrap">
+      <div class="foot-brand"><img class="foot-logo" src="/logo.svg" alt="Prime Look Studio logo" /><span>© 2026 Prime Look Studio</span></div>
+      <div class="foot-links">
+        <a href="/about.html">About</a><a href="/services.html">Services</a><a href="/branches.html">Branches</a><a href="/contact.html">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <a class="whatsapp-float" href="https://wa.me/919876543210" target="_blank" rel="noopener">WhatsApp</a>
+</body>
+</html>

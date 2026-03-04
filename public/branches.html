@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Branches | Prime Look Studio</title>
+  <link rel="stylesheet" href="/site-pages.css" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img class="brand-logo" src="/logo.svg" alt="Prime Look Studio logo" /><span class="brand-text">Prime Look Studio</span></a>
+    <nav class="nav">
+      <a href="/">Home</a>
+      <a href="/about.html">About</a>
+      <a href="/services.html">Services</a>
+      <a href="/branches.html" class="active">Branches</a>
+      <a href="/gallery.html">Gallery</a>
+      <a href="/faq.html">FAQ</a>
+      <a href="/contact.html">Contact</a>
+      <a href="/user/login">User Login</a>
+      <a href="/booking.html" class="cta">Book Now</a>
+    </nav>
+  </header>
+  <main class="page">
+    <section class="hero-band split">
+      <div>
+        <h1>Our Branches</h1>
+        <p class="lead">Visit the nearest Prime Look branch for consultation, service delivery and post-service support. Each branch follows the same quality and hygiene standards.</p>
+      </div>
+      <img src="https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=1200&q=80" alt="Salon branch location" />
+    </section>
+    <div class="tools">
+      <input id="q" placeholder="Search branch..." />
+      <select id="city"><option value="">All Cities</option></select>
+    </div>
+    <div id="branchesGrid" class="grid"></div>
+    <section>
+      <h2 class="section-title">Branch Facilities</h2>
+      <div class="meta-list">
+        <div class="meta-item">Private consultation zones</div>
+        <div class="meta-item">Premium hygiene and sanitization</div>
+        <div class="meta-item">Experienced specialists</div>
+        <div class="meta-item">Flexible appointment slots</div>
+      </div>
+    </section>
+  </main>
+  <script>
+    let all = [];
+    function render() {
+      const grid = document.getElementById('branchesGrid');
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const city = document.getElementById('city').value;
+      const list = all.filter(b => {
+        const okQ = !q || `${b.name} ${b.city} ${b.address || ''}`.toLowerCase().includes(q);
+        const okC = !city || (b.city || '') === city;
+        return okQ && okC;
+      });
+      if (!list.length) {
+        grid.innerHTML = '<p>No branches available.</p>';
+        return;
+      }
+      grid.innerHTML = list.map(b => `
+        <article class="card">
+          <h3>${b.name}</h3>
+          <p><span class="pill">${b.city}</span></p>
+          <p>${b.address || ''}</p>
+          <p>${b.phone || ''}</p>
+          <p><a href="https://www.google.com/maps/search/${encodeURIComponent(`${b.name} ${b.address || ''}`)}" target="_blank" rel="noopener">Open in Maps</a></p>
+        </article>
+      `).join('');
+    }
+
+    (async () => {
+      const data = await fetch('/api/branches').then(r => r.json()).catch(() => ({ success: false }));
+      if (!data.success || !data.branches?.length) {
+        document.getElementById('branchesGrid').innerHTML = '<p>No branches available.</p>';
+        return;
+      }
+      all = data.branches;
+      [...new Set(all.map(b => b.city).filter(Boolean))].forEach(c => {
+        const o = document.createElement('option');
+        o.value = c; o.textContent = c;
+        document.getElementById('city').appendChild(o);
+      });
+      document.getElementById('q').addEventListener('input', render);
+      document.getElementById('city').addEventListener('change', render);
+      render();
+    })();
+  </script>
+  <footer class="foot">
+    <div class="foot-wrap">
+      <div class="foot-brand"><img class="foot-logo" src="/logo.svg" alt="Prime Look Studio logo" /><span>© 2026 Prime Look Studio</span></div>
+      <div class="foot-links">
+        <a href="/about.html">About</a><a href="/services.html">Services</a><a href="/branches.html">Branches</a><a href="/contact.html">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <a class="whatsapp-float" href="https://wa.me/919876543210" target="_blank" rel="noopener">WhatsApp</a>
+</body>
+</html>
